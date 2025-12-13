@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package library;
+
+service LibraryService {
+  rpc BorrowBook(BorrowRequest) returns (BorrowResponse);
+  rpc ReturnBook(ReturnRequest) returns (ReturnResponse);
+  rpc GetActiveLoans(MemberRequest) returns (LoanList);
+}
+
+message BorrowRequest {
+  string member_id = 1;
+  string book_id = 2;
+  int32 days = 3;
+}
+
+message BorrowResponse {
+  string loan_id = 1;
+  string borrowed_at = 2;
+  string due_at = 3;
+}
+
+message ReturnRequest {
+  string loan_id = 1;
+}
+
+message ReturnResponse {
+  string status = 1;
+}
+
+message MemberRequest {
+  string member_id = 1;
+}
+
+message Loan {
+  string loan_id = 1;
+  string book_id = 2;
+  string borrowed_at = 3;
+  string due_at = 4;
+}
+
+message LoanList {
+  repeated Loan loans = 1;
+}

@@ -1,0 +1,18 @@
+# Python / uv
+__pycache__/
+*.pyc
+.venv/
+uv.lock.backup
+
+# Protobuf cache
+*.pyc
+
+# Docker artifacts
+*.log
+
+grpc_server/library_pb2.py
+grpc_server/library_pb2_grpc.py
+
+# Node / React
+node_modules/
+dist/

@@ -24,5 +24,19 @@ services:
       timeout: 5s
       retries: 5
 
+  grpc:
+    build: ./grpc_server
+    container_name: grpc_service
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: library
+      DB_PASS: library
+      DB_NAME: library
+    depends_on:
+      - db
+    ports:
+      - "50051:50051"
+
 volumes:
   library_db_data:

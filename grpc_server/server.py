@@ -123,6 +123,26 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
             )
         return resp
 
+    async def ListBooks(self, request, context):
+        async with POOL.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id, title, genre, available_copies
+                FROM books
+                ORDER BY title;
+                """
+            )
+
+        resp = library_pb2.BookListResponse()
+        for r in rows:
+            resp.books.add(
+                id=str(r["id"]),
+                title=r["title"],
+                genre=r["genre"],
+                available_copies=r["available_copies"],
+            )
+        return resp
+
 
 async def serve():
     await init_pool()

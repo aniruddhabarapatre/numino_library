@@ -54,6 +54,20 @@ app.get("/loans/:member_id", (req, res) => {
   });
 });
 
+// -------------------------------------------
+// Get Books
+// -------------------------------------------
+app.get("/books", (req, res) => {
+  client.ListBooks({}, (err, response) => {
+    if (err) {
+      console.error("ListBooks Error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+    res.json(response.books);
+  });
+});
+
+
 
 // -------------------------------------------
 // Health Check

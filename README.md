@@ -166,3 +166,8 @@ scope, while acknowledging real-world scalability requirements.
 ## 👤 Author
 
 Aniruddha Barapatre
+
+## License
+
+This project is provided for evaluation purposes only.
+All rights are reserved by the author.

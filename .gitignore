@@ -16,6 +16,11 @@ grpc_server/library_pb2_grpc.py
 # Node / React
 node_modules/
 dist/
+.vite/
 .env
 
-package-lock.json
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

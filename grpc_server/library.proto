@@ -7,6 +7,7 @@ service LibraryService {
   rpc ReturnBook(ReturnRequest) returns (ReturnResponse);
   rpc GetActiveLoans(MemberRequest) returns (LoanList);
   rpc ListBooks (Empty) returns (BookListResponse);
+  rpc ListMembers (Empty) returns (MemberListResponse);
 }
 
 message BorrowRequest {
@@ -55,4 +56,13 @@ message Book {
 
 message BookListResponse {
   repeated Book books = 1;
+}
+
+message Member {
+  string id = 1;
+  string full_name = 2;
+}
+
+message MemberListResponse {
+  repeated Member members = 1;
 }

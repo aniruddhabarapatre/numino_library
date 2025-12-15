@@ -143,6 +143,17 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
             )
         return resp
 
+    async def ListMembers(self, request, context):
+        async with POOL.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, full_name FROM members ORDER BY full_name"
+            )
+
+        resp = library_pb2.MemberListResponse()
+        for r in rows:
+            resp.members.add(id=str(r["id"]), full_name=r["full_name"])
+        return resp
+
 
 async def serve():
     await init_pool()

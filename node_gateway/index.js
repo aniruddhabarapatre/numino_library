@@ -7,9 +7,7 @@ app.use(cors());
 app.use(express.json());
 
 
-// -------------------------------------------
 // Borrow Book
-// -------------------------------------------
 app.post("/borrow", (req, res) => {
   const { member_id, book_id, days } = req.body;
 
@@ -23,9 +21,7 @@ app.post("/borrow", (req, res) => {
 });
 
 
-// -------------------------------------------
 // Return Book
-// -------------------------------------------
 app.post("/return", (req, res) => {
   const { loan_id } = req.body;
 
@@ -39,9 +35,7 @@ app.post("/return", (req, res) => {
 });
 
 
-// -------------------------------------------
 // Get Active Loans
-// -------------------------------------------
 app.get("/loans/:member_id", (req, res) => {
   const member_id = req.params.member_id;
 
@@ -54,9 +48,7 @@ app.get("/loans/:member_id", (req, res) => {
   });
 });
 
-// -------------------------------------------
 // Get Books
-// -------------------------------------------
 app.get("/books", (req, res) => {
   client.ListBooks({}, (err, response) => {
     if (err) {
@@ -67,19 +59,24 @@ app.get("/books", (req, res) => {
   });
 });
 
+// Get Members
+app.get("/members", (req, res) => {
+  client.ListMembers({}, (err, response) => {
+    if (err) {
+      console.error("ListMembers Error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+    res.json(response.members);
+  });
+});
 
-
-// -------------------------------------------
 // Health Check
-// -------------------------------------------
 app.get("/health", (req, res) => {
   res.json({ status: "node-gateway-ok" });
 });
 
 
-// -------------------------------------------
 // Start Express Server
-// -------------------------------------------
 const PORT = 3000;
 
 app.listen(PORT, () => {

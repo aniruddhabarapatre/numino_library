@@ -1,4 +1,4 @@
-from exceptions import BookUnavailableError
+from exceptions import BookUnavailableError, LoanNotFoundError
 
 
 async def borrow_book(conn, member_id, book_id, due_at):
@@ -27,3 +27,26 @@ async def borrow_book(conn, member_id, book_id, due_at):
     )
 
     return loan["id"]
+
+
+async def return_book(conn, loan_id):
+    result = await conn.fetchrow(
+        """
+        WITH ret AS (
+            UPDATE borrowing_records
+            SET returned_at = now(), status = 'returned'
+            WHERE id = $1 AND returned_at IS NULL
+            RETURNING book_id
+        )
+        UPDATE books
+        SET available_copies = available_copies + 1
+        WHERE id IN (SELECT book_id FROM ret)
+        RETURNING id;
+        """,
+        loan_id,
+    )
+
+    if not result:
+        raise LoanNotFoundError()
+
+    return True

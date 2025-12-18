@@ -10,8 +10,8 @@ import library_pb2_grpc
 
 import logging
 from logging_config import setup_logging
-from exceptions import DomainError, BookUnavailableError
-from repository import borrow_book
+from exceptions import DomainError, BookUnavailableError, LoanNotFoundError
+from repository import borrow_book, return_book
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -99,35 +99,34 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
     async def ReturnBook(self, request, context):
         logger.info("ReturnBook called", extra={"loan_id": request.loan_id})
 
-        async with POOL.acquire() as conn:
-            try:
-                result = await conn.fetchrow(
-                    """
-                    WITH ret AS (
-                        UPDATE borrowing_records
-                        SET returned_at = now(), status = 'returned'
-                        WHERE id = $1 AND returned_at IS NULL
-                        RETURNING book_id
-                    )
-                    UPDATE books
-                    SET available_copies = available_copies + 1
-                    WHERE id IN (SELECT book_id FROM ret)
-                    RETURNING id;
-                    """,
-                    request.loan_id,
-                )
+        if not request.loan_id:
+            context.set_code(grpc.StatusCode.INVALID_ARGUMENT)
+            context.set_details("loan_id is required")
+            return library_pb2.ReturnResponse(message="loan_id is required")
 
-                if not result:
-                    return library_pb2.ReturnResponse(
-                        status="invalid_or_already_returned"
-                    )
+        try:
+            async with POOL.acquire() as conn:
+                await return_book(conn, request.loan_id)
 
-                return library_pb2.ReturnResponse(status="returned")
+            return library_pb2.ReturnResponse(message="Book returned successfully")
 
-            except Exception as e:
-                context.set_details(str(e))
-                context.set_code(grpc.StatusCode.INTERNAL)
-                return library_pb2.ReturnResponse(status="error")
+        except LoanNotFoundError:
+            context.set_code(grpc.StatusCode.NOT_FOUND)
+            context.set_details("Loan not found or already returned")
+            return library_pb2.ReturnResponse(
+                message="Loan not found or already returned"
+            )
+
+        except DomainError as e:
+            context.set_code(grpc.StatusCode.INVALID_ARGUMENT)
+            context.set_details(str(e))
+            return library_pb2.ReturnResponse(message=str(e))
+
+        except Exception:
+            logger.exception("Unexpected error in ReturnBook")
+            context.set_code(grpc.StatusCode.INTERNAL)
+            context.set_details("Internal server error")
+            return library_pb2.ReturnResponse(message="Internal server error")
 
     async def GetActiveLoans(self, request, context):
         logger.info("GetActiveLoans called", extra={"member_id": request.member_id})

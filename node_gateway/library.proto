@@ -18,8 +18,7 @@ message BorrowRequest {
 
 message BorrowResponse {
   string loan_id = 1;
-  string borrowed_at = 2;
-  string due_at = 3;
+  string message = 2;
 }
 
 message ReturnRequest {

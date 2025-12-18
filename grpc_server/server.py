@@ -3,13 +3,15 @@ import grpc
 import grpc.aio
 import asyncpg
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import library_pb2
 import library_pb2_grpc
 
 import logging
 from logging_config import setup_logging
+from exceptions import DomainError, BookUnavailableError
+from repository import borrow_book
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -46,41 +48,53 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
             extra={"member_id": request.member_id, "book_id": request.book_id},
         )
 
-        async with POOL.acquire() as conn:
-            try:
-                due_date = datetime.utcnow() + timedelta(days=request.days or 14)
+        # ---- Validation (boundary check) ----
+        if not request.member_id or not request.book_id:
+            context.set_code(grpc.StatusCode.INVALID_ARGUMENT)
+            context.set_details("member_id and book_id are required")
+            return library_pb2.BorrowResponse(
+                message="member_id and book_id are required"
+            )
 
-                result = await conn.fetchrow(
-                    """
-                    WITH dec AS (
-                        UPDATE books
-                        SET available_copies = available_copies - 1
-                        WHERE id = $1 AND available_copies > 0
-                        RETURNING id
-                    )
-                    INSERT INTO borrowing_records(member_id, book_id, due_at)
-                    SELECT $2, $1, $3
-                    FROM dec
-                    RETURNING id, borrowed_at, due_at;
-                    """,
-                    request.book_id,
+        if request.days is not None and request.days <= 0:
+            context.set_code(grpc.StatusCode.INVALID_ARGUMENT)
+            context.set_details("days must be a positive integer")
+            return library_pb2.BorrowResponse(message="days must be a positive integer")
+
+        due_date = datetime.now(timezone.utc) + timedelta(days=request.days or 14)
+
+        # ---- Business logic ----
+        try:
+            async with POOL.acquire() as conn:
+                loan_id = await borrow_book(
+                    conn,
                     request.member_id,
+                    request.book_id,
                     due_date,
                 )
 
-                if not result:
-                    return library_pb2.BorrowResponse()
+            return library_pb2.BorrowResponse(
+                loan_id=str(loan_id),
+                message="Book borrowed successfully",
+            )
 
-                return library_pb2.BorrowResponse(
-                    loan_id=str(result["id"]),
-                    borrowed_at=str(result["borrowed_at"]),
-                    due_at=str(result["due_at"]),
-                )
+        except BookUnavailableError:
+            context.set_code(grpc.StatusCode.FAILED_PRECONDITION)
+            context.set_details("No available copies for this book")
+            return library_pb2.BorrowResponse(
+                message="No available copies for this book"
+            )
 
-            except Exception as e:
-                context.set_details(str(e))
-                context.set_code(grpc.StatusCode.INTERNAL)
-                return library_pb2.BorrowResponse()
+        except DomainError as e:
+            context.set_code(grpc.StatusCode.INVALID_ARGUMENT)
+            context.set_details(str(e))
+            return library_pb2.BorrowResponse(message=str(e))
+
+        except Exception:
+            logger.exception("Unexpected error in BorrowBook")
+            context.set_code(grpc.StatusCode.INTERNAL)
+            context.set_details("Internal server error")
+            return library_pb2.BorrowResponse(message="Internal server error")
 
     async def ReturnBook(self, request, context):
         logger.info("ReturnBook called", extra={"loan_id": request.loan_id})

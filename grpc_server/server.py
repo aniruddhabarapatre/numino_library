@@ -8,6 +8,12 @@ from datetime import datetime, timedelta
 import library_pb2
 import library_pb2_grpc
 
+import logging
+from logging_config import setup_logging
+
+setup_logging()
+logger = logging.getLogger(__name__)
+
 
 DB_HOST = os.getenv("DB_HOST", "db")  # docker hostname
 DB_PORT = os.getenv("DB_PORT", "5432")
@@ -24,17 +30,22 @@ async def init_pool():
     global POOL
     while True:
         try:
-            print(f"Connecting to DB at {DB_DSN} ...")
+            logger.info(f"Connecting to DB at {DB_DSN} ...")
             POOL = await asyncpg.create_pool(dsn=DB_DSN, min_size=1, max_size=4)
-            print("Connected to PostgreSQL.")
+            logger.info("Connected to PostgreSQL.")
             return
         except Exception as e:
-            print(f"DB connection failed: {e}. Retrying...")
+            logger.error(f"DB connection failed: {e}. Retrying...")
             await asyncio.sleep(2)
 
 
 class LibraryService(library_pb2_grpc.LibraryServiceServicer):
     async def BorrowBook(self, request, context):
+        logger.info(
+            "BorrowBook called",
+            extra={"member_id": request.member_id, "book_id": request.book_id},
+        )
+
         async with POOL.acquire() as conn:
             try:
                 due_date = datetime.utcnow() + timedelta(days=request.days or 14)
@@ -72,6 +83,8 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
                 return library_pb2.BorrowResponse()
 
     async def ReturnBook(self, request, context):
+        logger.info("ReturnBook called", extra={"loan_id": request.loan_id})
+
         async with POOL.acquire() as conn:
             try:
                 result = await conn.fetchrow(
@@ -103,6 +116,8 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
                 return library_pb2.ReturnResponse(status="error")
 
     async def GetActiveLoans(self, request, context):
+        logger.info("GetActiveLoans called", extra={"member_id": request.member_id})
+
         async with POOL.acquire() as conn:
             rows = await conn.fetch(
                 """
@@ -124,6 +139,7 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
         return resp
 
     async def ListBooks(self, request, context):
+        logger.info("ListBooks called")
         async with POOL.acquire() as conn:
             rows = await conn.fetch(
                 """
@@ -144,6 +160,7 @@ class LibraryService(library_pb2_grpc.LibraryServiceServicer):
         return resp
 
     async def ListMembers(self, request, context):
+        logger.info("ListMembers called")
         async with POOL.acquire() as conn:
             rows = await conn.fetch(
                 "SELECT id, full_name FROM members ORDER BY full_name"
@@ -162,7 +179,7 @@ async def serve():
     library_pb2_grpc.add_LibraryServiceServicer_to_server(LibraryService(), server)
     server.add_insecure_port("0.0.0.0:50051")
 
-    print("gRPC server running on port 50051")
+    logger.info("gRPC server running on port 50051")
     await server.start()
     await server.wait_for_termination()
 

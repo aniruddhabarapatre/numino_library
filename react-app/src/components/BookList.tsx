@@ -4,17 +4,20 @@ import {
   Table, TableBody, TableCell, TableHead, TableRow, Paper, Typography
 } from "@mui/material";
 
-export default function BookList() {
+export default function BookList({ refreshKey }: { refreshKey: number }) {
   const [books, setBooks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
+    setError(false);
+
     api.get("/books")
       .then(res => setBooks(res.data))
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [refreshKey]);
 
   if (loading) {
     return <Typography>Loading books...</Typography>;

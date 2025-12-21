@@ -9,7 +9,13 @@ import {
   Stack
 } from "@mui/material";
 
-export default function BorrowForm() {
+export default function BorrowForm({
+  onMemberSelect,
+  onBookChange,
+}: {
+  onMemberSelect: (id: string) => void;
+  onBookChange: () => void;
+}) {
   const [members, setMembers] = useState<any[]>([]);
   const [books, setBooks] = useState<any[]>([]);
 
@@ -38,6 +44,7 @@ export default function BorrowForm() {
       });
 
       setMessage(res.data.message);
+      onBookChange(); 
     } catch {
       setError(true);
       setMessage("Failed to borrow book");
@@ -58,7 +65,10 @@ export default function BorrowForm() {
         select
         label="Member"
         value={memberId}
-        onChange={(e) => setMemberId(e.target.value)}
+        onChange={(e) => {
+          setMemberId(e.target.value);
+          onMemberSelect(e.target.value);
+        }}
         fullWidth
       >
         {members.map((m) => (
@@ -92,14 +102,9 @@ export default function BorrowForm() {
 
 
       <Button
+        type="button"
         variant="contained"
-        disabled={
-          loading ||
-          !memberId ||
-          !bookId ||
-          members.length === 0 ||
-          books.length === 0
-        }
+        disabled={loading || !memberId || !bookId}
         onClick={borrow}
       >
         {loading ? "Borrowing..." : "Borrow Book"}

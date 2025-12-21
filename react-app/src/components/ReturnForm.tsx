@@ -8,7 +8,23 @@ import {
   Stack
 } from "@mui/material";
 
-export default function ReturnForm({ memberId }: { memberId: string }) {
+const getLoanId = (loan: any): string => {
+  return (
+    loan.id ||
+    loan.loan_id ||
+    loan.borrow_id ||
+    ""
+  );
+};
+
+export default function ReturnForm({
+    memberId,
+    onBookChange,
+  }: {
+    memberId: string;
+    onBookChange: () => void;
+  }) {
+
   const [loans, setLoans] = useState<any[]>([]);
   const [loanId, setLoanId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -18,9 +34,8 @@ export default function ReturnForm({ memberId }: { memberId: string }) {
   useEffect(() => {
     if (!memberId) return;
 
-    api.get(`/loans/${memberId}`)
-      .then(res => setLoans(res.data))
-      .catch(() => setLoans([]));
+    setLoanId("");
+    fetchLoans();
   }, [memberId]);
 
   const handleReturn = async () => {
@@ -31,6 +46,10 @@ export default function ReturnForm({ memberId }: { memberId: string }) {
     try {
       const res = await api.post("/return", { loan_id: loanId });
       setMessage(res.data.message);
+
+      await fetchLoans();   // refresh list
+      setLoanId("");        // reset selection
+      onBookChange();
     } catch {
       setError(true);
       setMessage("Failed to return book");
@@ -38,6 +57,24 @@ export default function ReturnForm({ memberId }: { memberId: string }) {
       setLoading(false);
     }
   };
+
+  const fetchLoans = async () => {
+    try {
+      const res = await api.get(`/loans/${memberId}`);
+      const data = res.data;
+
+      if (Array.isArray(data)) {
+        setLoans(data);
+      } else if (Array.isArray(data.loans)) {
+        setLoans(data.loans);
+      } else {
+        setLoans([]);
+      }
+    } catch {
+      setLoans([]);
+    }
+  };
+
 
   if (!memberId) {
     return <Typography>Select a member to return books</Typography>;
@@ -56,14 +93,22 @@ export default function ReturnForm({ memberId }: { memberId: string }) {
         onChange={(e) => setLoanId(e.target.value)}
         fullWidth
       >
-        {loans.map((l) => (
-          <MenuItem key={l.id} value={l.id}>
-            {l.book_title} (Due {l.due_at})
-          </MenuItem>
-        ))}
+        {loans
+        .filter((l) => getLoanId(l))
+        .map((l) => {
+          const loanIdValue = getLoanId(l);
+
+          return (
+            <MenuItem key={loanIdValue} value={loanIdValue}>
+              Loan {loanIdValue.slice(0, 8)} — Due{" "}
+              {new Date(l.due_at).toLocaleDateString()}
+            </MenuItem>
+          );
+        })}
       </TextField>
 
       <Button
+        type="button"
         variant="contained"
         disabled={loading || !loanId}
         onClick={handleReturn}

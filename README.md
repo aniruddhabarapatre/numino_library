@@ -169,6 +169,15 @@ The focus is on borrowing and returning flows, API integration, and correctness 
 In a production system, these would be exposed via separate administrative
 interfaces.
 
+### UX Note: Loan Display
+
+The return-book dropdown currently displays a short loan identifier and due date.
+In a production system, this endpoint would typically join against the books
+table (or return denormalized data) to include the book title.
+
+This was intentionally omitted here to keep the API minimal and focused on
+transaction correctness.
+
 ---
 
 ## 👤 Author

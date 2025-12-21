@@ -18,6 +18,7 @@ export default function BorrowForm() {
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchMembers().then(setMembers);
@@ -25,6 +26,7 @@ export default function BorrowForm() {
   }, []);
 
   const borrow = async () => {
+    setLoading(true);
     setMessage("");
     setError(false);
 
@@ -32,23 +34,26 @@ export default function BorrowForm() {
       const res = await api.post("/borrow", {
         member_id: memberId,
         book_id: bookId,
-        days: 14
+        days: 14,
       });
 
-      if (!res.data.loan_id) {
-        setMessage("No available copies for this book.");
-        setError(true);
-      } else {
-        setMessage(`Book borrowed successfully. Loan ID: ${res.data.loan_id}`);
-      }
+      setMessage(res.data.message);
     } catch {
-      setMessage("Failed to borrow book.");
       setError(true);
+      setMessage("Failed to borrow book");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <Stack spacing={2}>
+      {(members.length === 0 || books.length === 0) && (
+        <Typography color="text.secondary">
+          No members or books available for borrowing.
+        </Typography>
+      )}
+
       <TextField
         select
         label="Member"
@@ -88,11 +93,18 @@ export default function BorrowForm() {
 
       <Button
         variant="contained"
-        disabled={!memberId || !bookId}
+        disabled={
+          loading ||
+          !memberId ||
+          !bookId ||
+          members.length === 0 ||
+          books.length === 0
+        }
         onClick={borrow}
       >
-        Borrow Book
+        {loading ? "Borrowing..." : "Borrow Book"}
       </Button>
+
 
       {message && (
         <Typography color={error ? "error" : "primary"}>

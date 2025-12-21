@@ -6,12 +6,27 @@ import {
 
 export default function BookList() {
   const [books, setBooks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     api.get("/books")
       .then(res => setBooks(res.data))
-      .catch(console.error);
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, []);
+
+  if (loading) {
+    return <Typography>Loading books...</Typography>;
+  }
+
+  if (error) {
+    return <Typography color="error">Failed to load books</Typography>;
+  }
+
+  if (books.length === 0) {
+    return <Typography>No books available</Typography>;
+  }
 
   return (
     <>

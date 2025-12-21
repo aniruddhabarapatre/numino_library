@@ -161,6 +161,14 @@ scope, while acknowledging real-world scalability requirements.
 - Cloud deployment (AWS / Azure)
 - Observability (metrics, tracing)
 
+## Scope Note
+
+Book and member creation/editing workflows are intentionally not implemented. 
+The focus is on borrowing and returning flows, API integration, and correctness of state transitions.
+
+In a production system, these would be exposed via separate administrative
+interfaces.
+
 ---
 
 ## 👤 Author
